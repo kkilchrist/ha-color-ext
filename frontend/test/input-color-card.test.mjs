@@ -117,3 +117,26 @@ test("a failed save shows the stored color and an error until the next edit", as
   slide(card, 5100);
   assert.equal(card._error, undefined);
 });
+
+test("switching modes and back returns to the earlier color", async (t) => {
+  const { card, saves } = whiteCard();
+  const callService = card.hass.callService;
+  const save = async (state, attributes) => {
+    t.mock.timers.tick(150);
+    card.hass = hassWith(state, attributes, callService);
+    saves.at(-1).done();
+    await settle();
+  };
+  card._onColorInput({ target: { value: "#ff0000" } });
+  await save("#FF0000", { kind: "chromatic" });
+  card._onKindChange("white");
+  await save("#FFCEA6", { kind: "white", color_temp_kelvin: 4000 });
+  slide(card, 5000);
+  await save("#FFE4CE", { kind: "white", color_temp_kelvin: 5000 });
+
+  card._onKindChange("chromatic");
+  assert.equal(card._currentHex(), "#FF0000");
+  await save("#FF0000", { kind: "chromatic" });
+  card._onKindChange("white");
+  assert.equal(card._currentKelvin(), 5000);
+});

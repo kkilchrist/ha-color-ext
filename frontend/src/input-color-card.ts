@@ -27,6 +27,11 @@ export class InputColorCard extends LitElement {
   @state() private _localKelvin?: number;
   @state() private _localKind?: Kind;
 
+  // What each mode showed when it was last switched away from in this card, so
+  // switching back returns to it.
+  private _leftHex?: string;
+  private _leftKelvin?: number;
+
   // Why the last edit wasn't saved, if it wasn't.
   @state() private _error?: string;
 
@@ -50,6 +55,8 @@ export class InputColorCard extends LitElement {
     // Clear any stale local state when reconfigured.
     this._edit++;
     this._clearLocal();
+    this._leftHex = undefined;
+    this._leftKelvin = undefined;
     this._error = undefined;
   }
 
@@ -153,16 +160,18 @@ export class InputColorCard extends LitElement {
 
   private _onKindChange(kind: Kind): void {
     if (kind === this._currentKind()) return;
-    this._localKind = kind;
     if (kind === "white") {
-      const k = this._currentKelvin();
+      this._leftHex = this._currentHex();
+      const k = this._leftKelvin ?? this._currentKelvin();
       this._localKelvin = k;
       this._scheduleCommit({ color_temp_kelvin: k });
     } else {
-      const hex = this._currentHex();
+      this._leftKelvin = this._currentKelvin();
+      const hex = this._leftHex ?? this._currentHex();
       this._localHex = hex;
       this._scheduleCommit({ hex_value: hex });
     }
+    this._localKind = kind;
   }
 
   private _onColorInput(ev: Event): void {
