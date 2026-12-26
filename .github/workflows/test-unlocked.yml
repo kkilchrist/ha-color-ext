@@ -1,0 +1,42 @@
+name: Unlocked tests
+
+# Runs the suite on the newest Home Assistant that
+# pytest-homeassistant-custom-component supports, which can trail the latest
+# Home Assistant release. If it reports a newer version than the newest
+# requirements_test-ha*.txt lock, refresh the lock.
+#
+# GitHub disables schedules in public repositories after 60 days without
+# activity. Re-enable the workflow in the Actions tab, or start it by hand.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Pytest (unlocked, Python 3.14)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.14"
+          activate-environment: true
+          enable-cache: false
+      # Install the way Home Assistant does, with the constraints of the release
+      # the test package pins. Unconstrained, uv picks incompatible packages.
+      - name: Install newest test deps
+        run: |
+          set -euo pipefail
+          ha=$(uv pip compile -q --no-header --no-annotate requirements_test.txt | sed -n 's/^homeassistant==//p')
+          test -n "$ha"
+          echo "::notice title=Home Assistant tested::$ha"
+          uv pip install -r requirements_test.txt "homeassistant==$ha" \
+            -c "https://raw.githubusercontent.com/home-assistant/core/$ha/homeassistant/package_constraints.txt"
+      - name: Run tests
+        run: python -m pytest tests/ -v
