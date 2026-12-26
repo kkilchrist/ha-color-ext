@@ -66,20 +66,28 @@ jobs:
         run: ruff format --check custom_components tests
 
   tests:
-    name: Pytest
+    name: Pytest (Python ${{ matrix.python }}, HA ${{ matrix.ha }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.13"
+            ha: "2026.2"
+          - python: "3.14"
+            ha: "2026.10"
     steps:
       - uses: actions/checkout@v5
       - name: Set up uv and Python
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python }}
           activate-environment: true
           enable-cache: true
           cache-dependency-glob: requirements_test-ha*.txt
-          cache-suffix: ha2026.2
+          cache-suffix: ha${{ matrix.ha }}
       - name: Install locked test deps
-        run: uv pip sync --require-hashes requirements_test-ha2026.2.txt
+        run: uv pip sync --require-hashes requirements_test-ha${{ matrix.ha }}.txt
       - name: Run tests
         run: python -m pytest tests/ -v --durations=10

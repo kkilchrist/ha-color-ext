@@ -369,15 +369,24 @@ python3.13 -m venv .venv
 .venv/bin/python -m pytest tests/
 ```
 
-CI installs `requirements_test-ha2026.2.txt` instead: a hashed Linux lock of
-those requirements for Python 3.13 and Home Assistant 2026.2.3. After editing
-`requirements_test.txt`, refresh the lock with [uv](https://docs.astral.sh/uv/).
-Existing pins stay put unless you add `--upgrade`:
+CI installs hashed Linux locks of those requirements instead:
+
+| Lock | Python | Home Assistant |
+| --- | --- | --- |
+| `requirements_test-ha2026.2.txt` | 3.13 | 2026.2.3 |
+| `requirements_test-ha2026.10.txt` | 3.14 | 2026.10.4 |
+
+After editing `requirements_test.txt`, refresh both with
+[uv](https://docs.astral.sh/uv/). Existing pins stay put unless you add
+`--upgrade`:
 
 ```bash
 uv pip compile requirements_test.txt --python-version 3.13.2 \
   --python-platform x86_64-manylinux_2_39 --generate-hashes --no-annotate \
   -o requirements_test-ha2026.2.txt
+uv pip compile requirements_test.txt --python-version 3.14.2 \
+  --python-platform x86_64-manylinux_2_39 --generate-hashes --no-annotate \
+  -o requirements_test-ha2026.10.txt
 ```
 
 `custom_components/color/` is kept in sync with the version proposed for Home
