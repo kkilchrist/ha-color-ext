@@ -16,6 +16,8 @@ testpaths = ["tests"]
 norecursedirs = [".reference", ".venv", "build", "dist"]
 
 [tool.ruff]
+# Raise together with the version in .github/workflows/ci.yml.
+required-version = "==0.17.1"
 target-version = "py313"
 # Match home-assistant/core so synced files stay byte-identical to the
 # upstream integration and future syncs diff cleanly.

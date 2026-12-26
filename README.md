@@ -391,6 +391,13 @@ Unit tests cover the colorimetric normalizer; integration tests use
 `pytest-homeassistant-custom-component` and exercise the full config-flow →
 entity → service-call → reproduce_state path.
 
+### Releasing
+
+Set the version in `custom_components/color/manifest.json`, then push a matching
+`v*` tag. The Release workflow checks the version, runs all of CI on that commit
+and publishes only if everything passes. Don't create the release by hand on
+GitHub: that publishes it before the checks run.
+
 ## License
 
 Apache 2.0.
