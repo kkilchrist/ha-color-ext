@@ -378,7 +378,8 @@ CI installs hashed Linux locks of those requirements instead:
 
 After editing `requirements_test.txt`, refresh both with
 [uv](https://docs.astral.sh/uv/). Existing pins stay put unless you add
-`--upgrade`:
+`--upgrade`. The 3.14 lock also needs Home Assistant's own constraints: without
+them, uv picks a `habluetooth` that the test package can't patch.
 
 ```bash
 uv pip compile requirements_test.txt --python-version 3.13.2 \
@@ -386,6 +387,7 @@ uv pip compile requirements_test.txt --python-version 3.13.2 \
   -o requirements_test-ha2026.2.txt
 uv pip compile requirements_test.txt --python-version 3.14.2 \
   --python-platform x86_64-manylinux_2_39 --generate-hashes --no-annotate \
+  -c https://raw.githubusercontent.com/home-assistant/core/2026.10.4/homeassistant/package_constraints.txt \
   -o requirements_test-ha2026.10.txt
 ```
 

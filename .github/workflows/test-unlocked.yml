@@ -28,11 +28,15 @@ jobs:
           python-version: "3.14"
           activate-environment: true
           enable-cache: false
+      # Install the way Home Assistant does, with the constraints of the release
+      # the test package pins. Unconstrained, uv picks incompatible packages.
       - name: Install newest test deps
-        run: uv pip install -r requirements_test.txt
-      - name: Report the Home Assistant version
         run: |
-          version=$(python -c "from importlib.metadata import version; print(version('homeassistant'))")
-          echo "::notice title=Home Assistant tested::$version"
+          set -euo pipefail
+          ha=$(uv pip compile -q --no-header --no-annotate requirements_test.txt | sed -n 's/^homeassistant==//p')
+          test -n "$ha"
+          echo "::notice title=Home Assistant tested::$ha"
+          uv pip install -r requirements_test.txt "homeassistant==$ha" \
+            -c "https://raw.githubusercontent.com/home-assistant/core/$ha/homeassistant/package_constraints.txt"
       - name: Run tests
         run: python -m pytest tests/ -v

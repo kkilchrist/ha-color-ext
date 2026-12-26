@@ -85,8 +85,10 @@ jobs:
           python-version: ${{ matrix.python }}
           activate-environment: true
           enable-cache: true
-          cache-dependency-glob: requirements_test-ha*.txt
+          cache-dependency-glob: requirements_test-ha${{ matrix.ha }}.txt
           cache-suffix: ha${{ matrix.ha }}
+          # Every branch can read main's cache, so only main needs to save one.
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
       - name: Install locked test deps
         run: uv pip sync --require-hashes requirements_test-ha${{ matrix.ha }}.txt
       - name: Run tests
