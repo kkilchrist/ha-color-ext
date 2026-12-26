@@ -72,7 +72,8 @@ restart Home Assistant, and add the integration from the UI.
 The integration ships a Lovelace card and loads it on every dashboard, so
 there is nothing extra to install or add as a resource. It shows the color as
 a tappable swatch with the browser's color picker, plus a Color/White toggle
-that swaps the picker for a kelvin slider (2000–6500 K).
+that swaps the picker for a kelvin slider (2000–6500 K). A stored temperature
+outside that range is shown as it is.
 
 ![Dashboard card in chromatic and white modes](docs/card-screenshot.png)
 
@@ -405,6 +406,7 @@ The card's source is in `frontend/`. Its release build is committed to
 cd frontend
 npm install
 npm run lint
+npm test
 npm run build:release   # writes ../custom_components/color/www/input-color-card.js
 npm run dev             # watch build with inline sourcemap; don't commit it
 ```

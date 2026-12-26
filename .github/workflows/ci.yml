@@ -55,6 +55,8 @@ jobs:
       - run: npm ci
       - name: Lint (tsc --noEmit)
         run: npm run lint
+      - name: Test
+        run: npm test
       - name: Build (release / minified)
         run: npm run build:release
       - name: Verify committed build matches source

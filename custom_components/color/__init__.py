@@ -159,7 +159,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     component.async_register_entity_service(SERVICE_APPLY_TO, APPLY_TO_SCHEMA, apply_to)
 
-    await async_register_card(hass)
+    async_register_card(hass)
 
     return True
 

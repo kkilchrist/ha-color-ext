@@ -27,7 +27,17 @@ export class InputColorCard extends LitElement {
   @state() private _localKelvin?: number;
   @state() private _localKind?: Kind;
 
+  // What each mode showed when it was last switched away from in this card, so
+  // switching back returns to it.
+  private _leftHex?: string;
+  private _leftKelvin?: number;
+
+  // Why the last edit wasn't saved, if it wasn't.
+  @state() private _error?: string;
+
   private _commitTimer: number | undefined;
+  // Number of the newest edit, so an older save can't discard a newer one.
+  private _edit = 0;
 
   public setConfig(config: InputColorCardConfig): void {
     if (!config || typeof config !== "object") {
@@ -43,6 +53,14 @@ export class InputColorCard extends LitElement {
     }
     this._config = { ...config };
     // Clear any stale local state when reconfigured.
+    this._edit++;
+    this._clearLocal();
+    this._leftHex = undefined;
+    this._leftKelvin = undefined;
+    this._error = undefined;
+  }
+
+  private _clearLocal(): void {
     this._localHex = undefined;
     this._localKelvin = undefined;
     this._localKind = undefined;
@@ -61,7 +79,8 @@ export class InputColorCard extends LitElement {
       changedProps.has("_config") ||
       changedProps.has("_localHex") ||
       changedProps.has("_localKelvin") ||
-      changedProps.has("_localKind")
+      changedProps.has("_localKind") ||
+      changedProps.has("_error")
     ) {
       return true;
     }
@@ -101,25 +120,28 @@ export class InputColorCard extends LitElement {
     const attrs = this._getEntityState()?.attributes as
       | InputColorAttributes
       | undefined;
-    const k = attrs?.color_temp_kelvin;
-    if (typeof k === "number" && k >= MIN_KELVIN && k <= MAX_KELVIN) {
-      return k;
-    }
-    return DEFAULT_KELVIN;
+    // May be outside the slider's range: the integration accepts 1000-20000 K.
+    return attrs?.color_temp_kelvin ?? DEFAULT_KELVIN;
   }
 
   private _scheduleCommit(data: Record<string, unknown>): void {
     if (this._commitTimer) {
       window.clearTimeout(this._commitTimer);
     }
+    const edit = ++this._edit;
+    this._error = undefined;
     this._commitTimer = window.setTimeout(() => {
       this._commitTimer = undefined;
-      this._callSetColor(data);
+      this._callSetColor(data, edit);
     }, DEBOUNCE_MS);
   }
 
-  private async _callSetColor(data: Record<string, unknown>): Promise<void> {
+  private async _callSetColor(
+    data: Record<string, unknown>,
+    edit: number
+  ): Promise<void> {
     if (!this.hass || !this._config?.entity) return;
+    let error: string | undefined;
     try {
       await this.hass.callService("color", "set_color", data, {
         entity_id: this._config.entity,
@@ -127,21 +149,29 @@ export class InputColorCard extends LitElement {
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error("[input-color-card] set_color failed:", err);
+      const reason = (err as { message?: string } | undefined)?.message;
+      error = `Couldn't save the color${reason ? `: ${reason}` : ""}`;
     }
+    // Go back to showing the entity, unless there's a newer edit on its way.
+    if (edit !== this._edit) return;
+    this._clearLocal();
+    this._error = error;
   }
 
   private _onKindChange(kind: Kind): void {
     if (kind === this._currentKind()) return;
-    this._localKind = kind;
     if (kind === "white") {
-      const k = this._currentKelvin();
+      this._leftHex = this._currentHex();
+      const k = this._leftKelvin ?? this._currentKelvin();
       this._localKelvin = k;
       this._scheduleCommit({ color_temp_kelvin: k });
     } else {
-      const hex = this._currentHex();
+      this._leftKelvin = this._currentKelvin();
+      const hex = this._leftHex ?? this._currentHex();
       this._localHex = hex;
       this._scheduleCommit({ hex_value: hex });
     }
+    this._localKind = kind;
   }
 
   private _onColorInput(ev: Event): void {
@@ -229,6 +259,9 @@ export class InputColorCard extends LitElement {
             ? this._renderColor(hex)
             : this._renderWhite(kelvin)}
         </div>
+        ${this._error
+          ? html`<div class="warning" role="alert">${this._error}</div>`
+          : nothing}
       </ha-card>
     `;
   }
