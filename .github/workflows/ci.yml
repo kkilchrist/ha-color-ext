@@ -76,11 +76,8 @@ jobs:
         with:
           python-version: "3.13"
           activate-environment: true
-          enable-cache: true
-          cache-dependency-glob: requirements_test-ha2026.2.txt
-          cache-suffix: ha2026.2
-          # Every branch can read main's cache, so only main needs to save one.
-          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          # Restoring a 141 MB cache took as long as downloading the wheels.
+          enable-cache: false
       - name: Install locked test deps
         run: uv pip sync --require-hashes requirements_test-ha2026.2.txt
       - name: Run tests
