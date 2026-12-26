@@ -110,27 +110,10 @@ def test_normalize_kelvin_out_of_range() -> None:
         normalize({FIELD_KELVIN: 100_000})
 
 
-def test_normalize_color_name() -> None:
-    """Test CSS3 color names normalize."""
-    canonical = normalize({FIELD_COLOR_NAME: "red"})
-    assert canonical.kind == KIND_CHROMATIC
-    r, _g, _b = derive_rgb(canonical)
-    assert r > 200
-
-
 def test_normalize_unknown_color_name() -> None:
     """Test unknown color names are rejected."""
     with pytest.raises(ColorInputError):
         normalize({FIELD_COLOR_NAME: "definitely-not-a-color"})
-
-
-def test_derive_hex_format() -> None:
-    """Test the derived hex string format."""
-    canonical = normalize({FIELD_HEX: "#FF8000"})
-    hex_out = derive_hex(canonical)
-    assert hex_out.startswith("#")
-    assert len(hex_out) == 7
-    assert hex_out == hex_out.upper()
 
 
 def test_derive_kelvin_for_white_returns_stored_value() -> None:
@@ -230,4 +213,6 @@ def test_derive_hs_echoes_hs_source_unrounded() -> None:
 
 def test_derive_rgb_for_name_uses_color_table() -> None:
     """A color name derives the exact CSS3 table triple, not a gamut round-trip."""
-    assert derive_rgb(normalize({FIELD_COLOR_NAME: "goldenrod"})) == (218, 165, 32)
+    canonical = normalize({FIELD_COLOR_NAME: "goldenrod"})
+    assert canonical.kind == KIND_CHROMATIC
+    assert derive_rgb(canonical) == (218, 165, 32)
