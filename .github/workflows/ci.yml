@@ -68,12 +68,17 @@ jobs:
   tests:
     name: Pytest
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.13"
-      - name: Install test deps
-        run: pip install -r requirements_test.txt
+          activate-environment: true
+          # Restoring a 141 MB cache took as long as downloading the wheels.
+          enable-cache: false
+      - name: Install locked test deps
+        run: uv pip sync --require-hashes requirements_test-ha2026.2.txt
       - name: Run tests
-        run: python -m pytest tests/ -v
+        run: python -m pytest tests/ -v --durations=10
