@@ -205,19 +205,19 @@ async def test_source_attribute_echoes_exact_input(
 
 
 async def test_hex_input_is_the_state(hass: HomeAssistant) -> None:
-    """A typed hex is the state string, byte for byte."""
+    """A typed hex is the state string, normalized to uppercase only."""
     await _create_entry(hass)
     await hass.services.async_call(
         DOMAIN,
         SERVICE_SET_COLOR,
-        {ATTR_ENTITY_ID: ENTITY_ID, "hex_value": "#FF9E4D"},
+        {ATTR_ENTITY_ID: ENTITY_ID, "hex_value": "#0050ff"},
         blocking=True,
     )
     state = hass.states.get(ENTITY_ID)
-    assert state.state == "#FF9E4D"
-    assert state.attributes[ATTR_HEX_COLOR] == "#FF9E4D"
+    assert state.state == "#0050FF"
+    assert state.attributes[ATTR_HEX_COLOR] == "#0050FF"
     # rgb is the exact triple of that hex; hs/xy are derived.
-    assert state.attributes[ATTR_RGB_COLOR] == [255, 158, 77]
+    assert state.attributes[ATTR_RGB_COLOR] == [0, 80, 255]
 
 
 async def test_set_brightness_then_clear(hass: HomeAssistant) -> None:

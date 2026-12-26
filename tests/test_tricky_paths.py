@@ -35,6 +35,7 @@ from custom_components.color.const import (
 from custom_components.color.reproduce_state import async_reproduce_states
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_ICON, CONF_ICON, CONF_NAME
 from homeassistant.core import HomeAssistant, State
+from homeassistant.data_entry_flow import FlowResultType
 
 ENTITY_ID = "color.test_color"
 
@@ -301,10 +302,12 @@ async def test_options_flow_updates_icon_and_reloads_entity(
     assert hass.states.get(ENTITY_ID).attributes[ATTR_ICON] == "mdi:palette"
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "init"
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], user_input={CONF_ICON: "mdi:lightbulb"}
     )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
 
     assert entry.options[CONF_ICON] == "mdi:lightbulb"
@@ -404,7 +407,16 @@ async def test_initial_brightness_from_config_entry(hass: HomeAssistant) -> None
     assert state.attributes[ATTR_KIND] == KIND_WHITE
 
 
-async def test_initial_brightness_garbage_is_safe(hass: HomeAssistant) -> None:
+@pytest.mark.parametrize(
+    "brightness",
+    [
+        pytest.param("not-a-number", id="garbage"),
+        pytest.param(math.inf, id="infinite"),
+    ],
+)
+async def test_initial_brightness_garbage_is_safe(
+    hass: HomeAssistant, brightness: Any
+) -> None:
     """Non-int initial brightness from a corrupted entry must not crash setup."""
     await _setup_entity(
         hass,
@@ -412,24 +424,10 @@ async def test_initial_brightness_garbage_is_safe(hass: HomeAssistant) -> None:
             CONF_NAME: "Test Color",
             CONF_INITIAL_MODE: MODE_CHROMATIC,
             CONF_INITIAL_COLOR: "#FFFFFF",
-            CONF_INITIAL_BRIGHTNESS: "not-a-number",
+            CONF_INITIAL_BRIGHTNESS: brightness,
         },
     )
     assert hass.states.get(ENTITY_ID).attributes[ATTR_BRIGHTNESS] is None
-
-
-async def test_hex_input_is_the_state_exactly(hass: HomeAssistant) -> None:
-    """A typed hex is the state and hex_color, normalized to uppercase only."""
-    await _setup_entity(hass)
-    await hass.services.async_call(
-        DOMAIN,
-        SERVICE_SET_COLOR,
-        {ATTR_ENTITY_ID: ENTITY_ID, "hex_value": "#0050ff"},
-        blocking=True,
-    )
-    state = hass.states.get(ENTITY_ID)
-    assert state.state == "#0050FF"
-    assert state.attributes[ATTR_HEX_COLOR] == "#0050FF"
 
 
 async def test_derived_shapes_stay_rounded(hass: HomeAssistant) -> None:
@@ -448,21 +446,6 @@ async def test_derived_shapes_stay_rounded(hass: HomeAssistant) -> None:
     x, y = state.attributes[ATTR_XY_COLOR]
     assert x == round(x, 4)
     assert y == round(y, 4)
-
-
-async def test_color_name_resolves_exact_table_rgb(hass: HomeAssistant) -> None:
-    """Named colors resolve to the exact CSS3 table triple."""
-    await _setup_entity(hass)
-    await hass.services.async_call(
-        DOMAIN,
-        SERVICE_SET_COLOR,
-        {ATTR_ENTITY_ID: ENTITY_ID, "color_name": "red"},
-        blocking=True,
-    )
-    state = hass.states.get(ENTITY_ID)
-    # CSS3 "red" is exactly #FF0000 — no gamut math involved.
-    assert state.attributes[ATTR_HEX_COLOR] == "#FF0000"
-    assert state.attributes[ATTR_RGB_COLOR] == [255, 0, 0]
 
 
 @pytest.mark.parametrize(
