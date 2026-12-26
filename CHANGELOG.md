@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The bundled dashboard card is registered even when Home Assistant loads this
+  integration before the frontend. It used to be skipped, and dashboards showed
+  "Custom element not found: input-color-card" (#5).
+- After an edit, the card goes back to showing the entity, so later changes from
+  automations or other dashboards appear. If a change can't be saved, the card
+  says so instead of keeping the unsaved color.
+- The card shows a stored color temperature outside the slider's 2000–6500 K
+  range as it is, not as 4000 K.
+
 ## 0.3.1
 
 ### Added

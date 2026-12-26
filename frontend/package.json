@@ -8,7 +8,8 @@
     "build": "rollup -c",
     "build:release": "RELEASE=true rollup -c",
     "dev": "rollup -c --watch",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "node --test"
   },
   "keywords": [
     "home-assistant",
